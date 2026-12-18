@@ -1,154 +1,154 @@
 ---
 name: antumi-team-orchestration
-description: Inventory-agnostic orchestration for multi-agent or team work. Use when a task may benefit from delegation, specialist capability, parallel execution, or independent review. Discover available agents and squads at runtime, choose the smallest sufficient setup, coordinate disjoint work, verify evidence, and degrade gracefully to single-agent execution. Do not assume fixed team names, member counts, IDs, models, or tools.
+description: 与现有团队清单解耦的多智能体与团队编排技能。适用于可能需要委派、专业能力、并行执行或独立复核的任务。运行时发现当前可用的智能体与团队，选择最小足够方案，隔离并协调工作，用证据验收，并在没有合适团队或工具时平滑降级为单智能体执行。不要假定固定团队名称、成员数量、ID、模型或工具。
 ---
 
-# Inventory-Agnostic Team Orchestration
+# 库存无关的团队编排
 
-This skill defines a method, not a roster. Do not hardcode team names, agent names, profile IDs, member counts, models, project-specific specialists, or tool availability. Discover the current environment at runtime and adapt the plan to what actually exists.
+本技能定义的是工作方法，而不是一份团队花名册。不要硬编码团队名称、智能体名称、角色 ID、成员数量、模型、项目专用专家或工具可用性。应在运行时发现当前环境，并按照实际存在的能力调整计划。
 
-The method is portable across hosts. Antumi tools are an optional adapter; if a host provides different subagent, team, task-board, or worktree primitives, translate the same concepts to those primitives.
+本方法可跨宿主移植。Antumi 工具只是可选的适配层；如果宿主提供的是其他子智能体、团队、任务板或 worktree 能力，请把同一套概念映射到对应原语。
 
-## 1. Decide whether to delegate
+## 1. 判断是否需要委派
 
-Delegate when at least one of these is true:
+满足以下任一条件时，可以考虑委派：
 
-- the user explicitly asks for a team, subagent, delegation, parallel work, or independent review;
-- the work has genuinely independent workstreams that can run in parallel;
-- a specialist capability is needed beyond the main agent's reliable competence;
-- a correctness, security, release, or performance decision benefits from independent verification;
-- the task is large enough that a clear owner and explicit acceptance gates reduce risk.
+- 用户明确要求使用团队、子智能体、委派、并行工作或独立复核；
+- 工作确实包含可以并行推进的独立工作流；
+- 需要主智能体可靠能力范围之外的专业能力；
+- 正确性、安全、发布或性能决策适合由独立角色验证；
+- 任务规模足够大，明确负责人和验收门禁能明显降低风险。
 
-Do not delegate merely to appear busy. Handle directly when the task is small, atomic, tightly sequential, or when coordination cost exceeds the benefit. A team is not required for every request.
+不要只是为了显得忙碌而委派。任务较小、原子化、强顺序依赖，或协调成本高于收益时，应直接处理。并非每个请求都需要团队。
 
-Honor explicit user direction first:
+优先遵守用户的明确指示：
 
-- If the user names or @-mentions an agent, squad, or team, resolve that exact live entity and use it when available.
-- If it is unavailable, explain the concrete mismatch and offer the closest live alternative; do not silently substitute it or impersonate it.
-- If the user leaves the choice open, select from live inventory based on current capabilities and workload.
-- Never claim a delegation happened unless the host actually accepted and returned a work identifier.
+- 如果用户点名或 @ 了某个智能体、Squad 或团队，先解析对应实时实体；在可用时使用它。
+- 如果该实体不可用，说明具体不匹配的原因，并提供最接近的实时可用替代方案；不要静默替换，也不要冒充它。
+- 如果用户没有指定对象，根据实时能力与工作负载从可用清单中选择。
+- 除非宿主确实接受委派并返回工作标识，否则不得声称已经完成委派。
 
-## 2. Discover live reality before planning
+## 2. 规划前先发现实时情况
 
-Before assigning work, inspect the live environment with whatever discovery tools the host exposes:
+分派工作前，先用宿主提供的发现工具检查实时环境：
 
-1. available squads or teams;
-2. available agents or profiles, including capabilities, read-only/edit permissions, model/effort if relevant, and current availability;
-3. existing work, tasks, and ownership so the same task is not dispatched twice;
-4. the target project, repository or workspace, current branch/commit, and modified or untracked files;
-5. project instructions and constraints such as `AGENTS.md`, `CLAUDE.md`, README files, build scripts, and repository policy.
+1. 当前可用的 Squad 或团队；
+2. 当前可用的智能体或 Profile，包括能力、只读/编辑权限、必要时的模型或推理强度，以及可用状态；
+3. 已有工作、任务和负责人，避免重复派发同一件事；
+4. 目标项目、仓库或工作区，当前分支/提交，以及已修改或未跟踪文件；
+5. 项目指令和约束，例如 `AGENTS.md`、`CLAUDE.md`、README、构建脚本和仓库规范。
 
-Use fresh tool results rather than memory, old summaries, or assumptions. If discovery reveals that the inventory changed, re-plan around the new inventory. Do not rely on a team or agent that is disabled, unavailable, unhealthy, or outside the user's authorization.
+使用最新的工具结果，不要依赖记忆、旧摘要或假设。如果发现当前团队或角色清单已经变化，应基于新情况重新规划。不要依赖已禁用、不可用、不健康或超出用户授权范围的团队与智能体。
 
-If no discovery or delegation tools exist, the skill still applies as an operating method: either do the work directly or provide a manual handoff plan. Do not invent capabilities or pretend to call tools.
+如果宿主没有发现或委派工具，本技能仍可作为工作方法使用：要么直接完成工作，要么给出人工分工方案。不要虚构能力，也不要假装调用工具。
 
-## 3. Choose the smallest sufficient setup
+## 3. 选择最小足够方案
 
-Prefer, in order:
+按以下顺序优先选择：
 
-1. direct work by the main agent;
-2. one read-only specialist for analysis or review;
-3. one implementation owner plus a focused reviewer;
-4. a small team with disjoint responsibilities;
-5. a larger team only when the work clearly justifies the coordination cost.
+1. 由主智能体直接完成；
+2. 一个只读专家负责分析或复核；
+3. 一个实现负责人加一个聚焦的复核者；
+4. 一个职责互不重叠的小型团队；
+5. 只有当工作复杂度足以支撑协调成本时，才使用更大团队。
 
-Select roles by capability, not by familiar names. Useful abstract roles include:
+按能力选择角色，而不是按熟悉的名字选择。常见抽象角色包括：
 
-- **lead/owner**: owns scope, decisions, integration, and final evidence;
-- **discovery/reviewer**: read-only analysis, architecture, test design, or independent verification;
-- **implementation owner**: may edit only the assigned write scope;
-- **quality gate**: checks behavior with reproducible tests or inspection;
-- **security/release/operations gate**: used only when risk or scope warrants it.
+- **负责人/主负责人**：负责范围、决策、集成和最终证据；
+- **发现/复核者**：负责只读分析、架构、测试设计或独立验证；
+- **实现负责人**：只能修改分配给他的写入范围；
+- **质量门禁**：通过可复现测试或检查验证行为；
+- **安全/发布/运维门禁**：仅在风险或任务范围需要时启用。
 
-The same live agent may fill more than one compatible role. Keep one accountable owner per deliverable. Do not create a new team, agent, or profile when an existing live capability is sufficient.
+同一个实时智能体可以承担多个互不冲突的角色。每项交付物必须只有一个明确负责人。已有能力足够时，不要新建团队、智能体或 Profile。
 
-## 4. Define ownership and boundaries
+## 4. 明确归属与边界
 
-Split work only along real boundaries: separate files or directories, independent modules, separate repositories, or independent research questions.
+只在真实边界上拆分工作：不同文件或目录、独立模块、不同仓库，或独立研究问题。
 
-- Give each writable file or directory to at most one implementation owner at a time.
-- Serialize dependent work. If task B needs task A's output or interface, do not run them as overlapping writes.
-- Keep a read-only reviewer's snapshot stable while it is reviewing; do not edit the reviewed files before its result returns.
-- Prefer isolated worktrees or branches for concurrent code changes when the host supports them.
-- Preserve unrelated local changes. Do not overwrite, reset, stash, or commit someone else's work without authorization.
-- For code work, inspect the real baseline first and record repository root, branch, HEAD, and dirty state.
+- 同一时间，一个可写文件或目录至多分配给一个实现负责人。
+- 有依赖的工作必须串行。如果任务 B 需要任务 A 的产出或接口，不要让两者并行写入。
+- 只读复核者检查期间，保持其快照稳定；在结果返回前不要修改被复核文件。
+- 宿主支持时，并发代码修改优先使用隔离的 worktree 或分支。
+- 保留无关的本地改动。未经授权，不要覆盖、重置、暂存或提交他人的工作。
+- 进行代码工作时，先检查真实基线，并记录仓库根目录、分支、HEAD 和脏状态。
 
-## 5. Write a self-contained work packet
+## 5. 编写自包含工作包
 
-Every delegated task should include:
+每个委派任务都应包含：
 
-- **Goal**: the concrete outcome and why it matters.
-- **Context**: necessary background, because a delegated worker may not inherit the current chat.
-- **Workspace**: project path, repository, branch or worktree, and relevant constraints.
-- **Scope**: files, directories, modules, or questions the worker owns.
-- **Out of scope**: tempting adjacent changes that must not be made.
-- **Interfaces**: contracts, dependencies, and handoff points with other workers.
-- **Constraints**: compatibility, secrets, permissions, tool limits, and prohibited actions.
-- **Acceptance evidence**: the exact tests, builds, checks, artifacts, or observations required.
-- **Report format**: what changed, commands run, actual results, exit codes, remaining risks, and blockers.
+- **目标**：明确的结果以及为什么重要；
+- **背景**：必要上下文，因为被委派的成员未必继承当前会话；
+- **工作区**：项目路径、仓库、分支或 worktree，以及相关约束；
+- **范围**：该成员负责的文件、目录、模块或问题；
+- **不在范围内**：看似相关但不得顺手修改的内容；
+- **接口**：与其他成员之间的契约、依赖和交接点；
+- **约束**：兼容性、密钥、权限、工具限制和禁止操作；
+- **验收证据**：要求提供的测试、构建、检查、产物或观察结果；
+- **报告格式**：改了什么、运行了什么命令、真实验证结果、退出码、剩余风险和阻塞。
 
-Avoid vague instructions such as "fix everything" or "review the project." Make the deliverable reviewable.
+避免“把一切都修好”“审查一下项目”这类模糊指令。交付物必须可复核。
 
-## 6. Dispatch and coordinate
+## 6. 派发与协调
 
-Use the host's supported dispatch path:
+使用宿主支持的派发路径：
 
-- send updates to an existing work item or owner instead of creating duplicates;
-- dispatch only work that fits the current authority and scope;
-- expect delegated workers to be independent; do not assume they can see the current conversation;
-- if a worker asks a question, answer only from known facts or user input; do not guess;
-- if a worker lacks needed approval, leave that decision to the user;
-- check status sparingly and rely on host notifications when available;
-- after dispatching asynchronous work, stop the turn if the host requires results to return later instead of busy-polling.
+- 优先向已有工作项或负责人发送更新，不要重复创建同一件事；
+- 只派发符合当前授权和范围的工作；
+- 被委派成员是独立会话，不要假设他们能看到当前对话；
+- 成员提问时，只依据已知事实或用户输入回答；不要猜测；
+- 如果成员需要用户批准，将决定留给用户；
+- 非必要不频繁轮询状态；宿主支持自动通知时优先依赖通知；
+- 派发异步工作后，如果宿主要求结果稍后返回，应结束当前回合，不要忙等轮询。
 
-When live inventory is missing a specialist, degrade gracefully: use the nearest generalist, have the main agent apply the relevant checklist, or state the limitation explicitly. Do not block all progress just because a preferred specialist is absent.
+当实时清单缺少某类专家时，应平滑降级：使用最接近的通用智能体、由主智能体执行相关检查清单，或明确说明能力限制。不要因为缺少理想专家就阻塞全部进展。
 
-## 7. Verify with evidence
+## 7. 用证据验证
 
-A worker's self-report is not proof. Require observable evidence proportional to risk:
+成员自述不能作为完成证明。应按风险要求可观察的证据：
 
-- actual commands and exit codes;
-- test, lint, type-check, build, or packaging output;
-- changed file paths and relevant diffs;
-- reproducible runtime observations, screenshots, or logs where applicable;
-- explicit confirmation of environment limits when a check cannot run.
+- 实际运行的命令和退出码；
+- 测试、静态检查、类型检查、构建或打包输出；
+- 变更文件路径和相关差异；
+- 可复现的运行观察、截图或日志（如适用）；
+- 当检查无法执行时，明确说明环境限制。
 
-After integrating changes, rerun the relevant checks in the integrated workspace. Review the final diff for scope creep and unresolved conflicts. Route a failed gate back to the original owner; do not create a replacement owner for the same task unless the original is unavailable and the user authorizes it.
+集成改动后，在集成后的工作区重新运行相关检查。检查最终差异是否存在范围蔓延和未解决冲突。门禁失败时交回原负责人处理；除非原负责人不可用且用户授权，不要为同一任务另建替代负责人。
 
-If the same failure repeats without new evidence, stop the loop, preserve useful work, and return the concrete blocker instead of retrying indefinitely.
+如果同一失败在缺少新证据的情况下反复出现，停止循环，保留有用成果，并返回具体阻塞，不要无限重试。
 
-## 8. Acceptance and safe handoff
+## 8. 验收与安全交接
 
-Distinguish between:
+区分三个状态：
 
-- **completed work**: delivered with evidence;
-- **verified work**: checked by the appropriate owner or gate;
-- **accepted work**: approved by the user or explicitly authorized decision-maker.
+- **已完成**：交付了结果和证据；
+- **已验证**：经过相应负责人或门禁检查；
+- **已验收**：由用户或明确授权的决策者批准。
 
-Do not silently push, publish, deploy, submit, charge, or make legal/commercial decisions unless the user explicitly authorizes that action. Do not accept a deliverable on the user's behalf.
+除非用户明确授权，不要静默执行推送、公开发布、部署、提交商店、扣费或法律/商业决策。不要代替用户接受交付物。
 
-Final reports should state:
+最终报告应说明：
 
-- the outcome and current status;
-- the live roles or teams used, and why that was the smallest sufficient choice;
-- what changed and where;
-- verification commands with actual results;
-- unresolved gaps, owners, and decisions that only the user can make.
+- 结果与当前状态；
+- 实际使用的实时角色或团队，以及为什么这是最小足够方案；
+- 改了什么、改在哪里；
+- 验证命令及真实验证结果；
+- 未解决的缺口、负责人和只能由用户决定的事项。
 
-## Optional Antumi adapter
+## Antumi 可选适配器
 
-When running inside Antumi and the relevant tools are available, map the generic steps as follows:
+在 Antumi 中运行且相关工具确实可用时，可按以下方式映射通用步骤：
 
-| Need | Antumi tool |
+| 需求 | Antumi 工具 |
 | --- | --- |
-| Discover squads or teams | `antumi_team_list` |
-| Discover agents or profiles | `antumi_agent_list` |
-| Inspect existing delegated work | `antumi_work_list` |
-| Dispatch a single agent | `antumi_agent_dispatch` |
-| Dispatch a squad or team | `antumi_team_dispatch` |
-| Create a tracked task in an isolated workspace | `antumi_task_dispatch` |
-| Check status | `antumi_agent_status`, `antumi_team_status`, or `antumi_task_status` |
-| Follow up on existing work | `antumi_agent_steer`, `antumi_agent_resume`, or `antumi_task_message` |
-| Persist a lasting correction for an agent | `antumi_agent_remember` |
+| 发现 Squad 或团队 | `antumi_team_list` |
+| 发现智能体或 Profile | `antumi_agent_list` |
+| 检查已有委派工作 | `antumi_work_list` |
+| 派发单个智能体 | `antumi_agent_dispatch` |
+| 派发 Squad 或团队 | `antumi_team_dispatch` |
+| 在隔离工作区创建可跟踪任务 | `antumi_task_dispatch` |
+| 检查状态 | `antumi_agent_status`、`antumi_team_status` 或 `antumi_task_status` |
+| 跟进已有工作 | `antumi_agent_steer`、`antumi_agent_resume` 或 `antumi_task_message` |
+| 为智能体保存长期纠正记忆 | `antumi_agent_remember` |
 
-If a management or dispatch category is not exposed in the current session, treat it as unavailable. Do not call tools that are not present, edit Antumi's database directly, or claim that an unavailable capability was used.
+如果某个管理或派发分类没有在当前会话开放，就视为不可用。不要调用不存在的工具，不要直接修改 Antumi 数据库，也不要声称使用了不可用的能力。
