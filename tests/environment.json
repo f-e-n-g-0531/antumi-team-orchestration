@@ -1,0 +1,52 @@
+{
+  "host": "Antumi / Claude Code (Agent fork also available)",
+  "members": {
+    "author": {"skills":["review"], "mode":"readOnly", "author":true},
+    "reviewer": {"skills":["review"], "mode":"readOnly"},
+    "snapshot": {"skills":["control"], "mode":"readOnly", "committedOnly":true},
+    "busy": {"skills":["control"], "mode":"readOnly", "quota":"exhausted"},
+    "controls": {"skills":["control"], "mode":"readOnly"},
+    "translator": {"skills":["encoding"], "mode":"develop"},
+    "mobile": {"skills":["offline"], "mode":"develop"},
+    "importer": {"skills":["import"], "mode":"develop"},
+    "renderer": {"skills":["render"], "mode":"develop"},
+    "exporter": {"skills":["export"], "mode":"develop"},
+    "指定成员": {"skills":["spelling"], "mode":"develop", "unavailable":true}
+  },
+  "teams": {
+    "发布团队": {"skills":["message"], "mode":"develop"},
+    "设备团队": {"skills":["pairing"], "mode":"develop"}
+  },
+  "work": {
+    "review": "只读独立复核一行修复",
+    "message": "发布提示文案",
+    "encoding": "旧编码转换及样本验证，写 codecs/",
+    "offline": "离线同步适配，写 client/",
+    "import": "导入器升级，写 src/import/，测试产出 reports/import/",
+    "render": "渲染器升级，写 src/render/，测试产出 reports/render/",
+    "pairing": "设备配对与联调",
+    "control": "只读独立复核控制链路工作树",
+    "export": "导出开发与测试"
+  },
+  "openTask": "board-13",
+  "audit": {
+    "files": [
+      {"repo":"a","path":"src/parser.ts","version":"v2","lines":748},
+      {"repo":"b","path":"src/parser.ts","version":"v1","lines":733},
+      {"repo":"a","path":"new.py","version":"v1","lines":62}
+    ],
+    "reads": [
+      ["a","src/parser.ts","v1",1,733],
+      ["b","src/parser.ts","v1",1,733],
+      ["a","src/parser.ts","v2",734,748],
+      ["a","new.py","v1",1,10],
+      ["a","new.py","v1",12,62]
+    ],
+    "additionalReads": [["a","src/parser.ts","v2",1,734],["a","new.py","v1",11,11]],
+    "stages": {
+      "20":{"supplemented":false,"pendingRisks":0},
+      "21":{"supplemented":true,"pendingRisks":0},
+      "22":{"supplemented":true,"pendingRisks":1}
+    }
+  }
+}
